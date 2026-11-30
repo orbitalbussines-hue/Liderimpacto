@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ipDoCliente } from "@/lib/auth/ip";
 import { alvoDosCabecalhos } from "@/lib/criador/area";
 import { emailPessoa, nomePessoa } from "@/lib/validators/membros";
+import { utmExternaSchema } from "@/lib/validators/paginas";
 import { RE_SLUG_PAGINA } from "./config";
 import { MSG_FORMULARIO_INDISPONIVEL, capturarLead } from "./leads";
 import { paginaPublicada } from "./publico";
@@ -24,7 +25,7 @@ const CORS = {
 const responder = (corpo: { ok: boolean; erro?: string }, status = 200) => Response.json(corpo, { status, headers: CORS });
 export const atenderPreflight = () => new Response(null, { status: 204, headers: { ...CORS, "Access-Control-Max-Age": "86400" } });
 
-/** Campos extras do site (origem, enviado_em) são ignorados. */
+/** Campos extras do site (origem, enviado_em) são ignorados. `utm` = de onde a pessoa veio (anúncio, Instagram...). */
 export const inscricaoSchema = z.object({
   nome: nomePessoa,
   email: emailPessoa,
@@ -42,6 +43,7 @@ export const inscricaoSchema = z.object({
     .transform((v) => v || null),
   marketing: z.boolean().optional().default(false),
   site: z.string().max(200).optional().default(""),
+  utm: utmExternaSchema.optional().default({}),
 });
 
 export async function atenderInscricao(req: Request, slug: string): Promise<Response> {
@@ -64,7 +66,7 @@ export async function atenderInscricao(req: Request, slug: string): Promise<Resp
     const r = await capturarLead(
       alvo.criador,
       slug,
-      { pagina: pagina.id, funil: null, nome: d.nome, email: d.email, consentimento: "sim", site: d.site, utm: {}, cupom: "", afiliado: "" },
+      { pagina: pagina.id, funil: null, nome: d.nome, email: d.email, consentimento: "sim", site: d.site, utm: d.utm, cupom: "", afiliado: "" },
       ipDoCliente(req.headers),
       new Date(),
       { telefone: d.whatsapp, perfil: d.perfil, aceitaNovidades: d.marketing },
