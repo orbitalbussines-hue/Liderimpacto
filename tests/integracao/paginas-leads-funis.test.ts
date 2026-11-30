@@ -205,6 +205,7 @@ describe("leads — inscrição de site externo (RN-283)", () => {
 
     const linhas = (await consultas.listarLeads(A.id, { pagina: 1 })).linhas;
     expect(linhas.map((l) => l.email).sort()).toEqual([nao, sim]);
+    expect(linhas.every((l) => Object.keys(l.utm).length === 0)).toBe(true);
     const lSim = linhas.find((l) => l.email === sim)!;
     const lNao = linhas.find((l) => l.email === nao)!;
     expect(lSim).toMatchObject({ telefone: "44999998888", perfil: "Gestor ou líder de equipe", aceitaNovidades: true, consentimentoTexto: "Aceito receber os e-mails da área (versão 1).", paginaId: p.id });
@@ -214,6 +215,20 @@ describe("leads — inscrição de site externo (RN-283)", () => {
     expect(await enviar("palestra", { ...base, email: sim, perfil: "", marketing: false })).toMatchObject({ corpo: { ok: true } });
     const [again] = (await consultas.listarLeads(A.id, { pagina: 1, busca: sim })).linhas;
     expect(again).toMatchObject({ perfil: "Gestor ou líder de equipe", aceitaNovidades: false, capturas: 2 });
+
+    // UTM do site: gravada; chave a mais é descartada; UTM ruim não derruba a inscrição; a primeira não vazia fica.
+    const anuncio = `anuncio-${A.slug}@teste.local`;
+    const utm = { source: "facebook", medium: "cpc", campaign: "palestra-maringa", fbclid: "x" };
+    expect(await enviar("palestra", { ...base, email: anuncio, utm })).toMatchObject({ corpo: { ok: true } });
+    expect(await enviar("palestra", { ...base, email: `ruim-${A.slug}@teste.local`, utm: { source: "<b>" } })).toMatchObject({ corpo: { ok: true } });
+    expect(await enviar("palestra", { ...base, email: anuncio, utm: { source: "instagram.com" } })).toMatchObject({ corpo: { ok: true } });
+    const [lAnuncio] = (await consultas.listarLeads(A.id, { pagina: 1, busca: anuncio })).linhas;
+    expect(lAnuncio.utm).toEqual({ source: "facebook", medium: "cpc", campaign: "palestra-maringa" });
+    const [lRuim] = (await consultas.listarLeads(A.id, { pagina: 1, busca: `ruim-${A.slug}` })).linhas;
+    expect(lRuim.utm).toEqual({});
+    // Lead sem UTM que volta pelo anúncio passa a mostrar o anúncio.
+    expect(await enviar("palestra", { ...base, email: nao, marketing: false, utm: { source: "facebook", medium: "cpc" } })).toMatchObject({ corpo: { ok: true } });
+    expect((await consultas.listarLeads(A.id, { pagina: 1, busca: nao })).linhas[0].utm).toEqual({ source: "facebook", medium: "cpc" });
 
     const so = { grupoIds: [], tagIds: [], produtoIds: [], nuncaAcessou: false, membros: false, leads: { paginaIds: [p.id], funilIds: [], tagIds: [] } };
     expect((await publico.contarPublico(A.id, so)).leads).toBe(0);

@@ -1021,8 +1021,8 @@ Cada regra segue este formato:
 - **Definida por**: Paulo (Bah! Tech)
 - **Data**: 2026-11-23
 - **Modulo**: Páginas › Leads / Campanhas
-- **Descricao**: Um site fora da plataforma (ex.: site da palestra) manda a inscrição para `POST /api/paginas/inscricao/<slug>` no subdomínio do criador. Ela vira lead da página PUBLICADA `<slug>` (consentimento e tag vêm do bloco Formulário dela) e guarda WhatsApp, perfil e se a pessoa aceitou receber novidades.
-- **Comportamento esperado**: lead que não aceitou novidades aparece em Leads como "Sem novidades" e nunca entra em público de campanha; a escolha mais recente vale. A página precisa estar publicada com o Formulário visível, senão o site recebe "formulário indisponível".
+- **Descricao**: Um site fora da plataforma (ex.: site da palestra) manda a inscrição para `POST /api/paginas/inscricao/<slug>` no subdomínio do criador. Ela vira lead da página PUBLICADA `<slug>` (consentimento e tag vêm do bloco Formulário dela) e guarda WhatsApp, perfil, se a pessoa aceitou receber novidades e de onde ela veio (`utm`: anúncio, Instagram, Google), que aparece na coluna UTM de Leads (2026-11-30).
+- **Comportamento esperado**: lead que não aceitou novidades aparece em Leads como "Sem novidades" e nunca entra em público de campanha; a escolha mais recente vale. A página precisa estar publicada com o Formulário visível, senão o site recebe "formulário indisponível". UTM ruim ou com chave a mais nunca derruba a inscrição (vira vazia ou perde a chave); numa nova inscrição, a primeira UTM não vazia do lead é mantida.
 - **Impacto se descumprida**: e-mail de marketing para quem só quis se inscrever no evento (LGPD).
 
 <!-- Exemplo de registro: -->

@@ -37,6 +37,9 @@ const valorUtm = z
   .max(100)
   .regex(/^[^\p{Cc}<>]*$/u);
 export const UTM_CHAVES = ["source", "medium", "campaign", "term", "content"] as const;
+const camposUtm = { source: valorUtm.optional(), medium: valorUtm.optional(), campaign: valorUtm.optional(), term: valorUtm.optional(), content: valorUtm.optional() };
+/** UTM vinda de site externo (RN-283): chave a mais é descartada e UTM ruim vira {} (nunca derruba a inscrição). */
+export const utmExternaSchema = z.object(camposUtm).catch({});
 
 /** Formulário público de captura (FormData já convertido). `site` = honeypot (tem de vir vazio). */
 export const capturaSchema = z.strictObject({
@@ -46,7 +49,7 @@ export const capturaSchema = z.strictObject({
   email: emailPessoa,
   consentimento: z.literal("sim", "Marque o consentimento para continuar."),
   site: z.string().max(200),
-  utm: z.strictObject({ source: valorUtm.optional(), medium: valorUtm.optional(), campaign: valorUtm.optional(), term: valorUtm.optional(), content: valorUtm.optional() }),
+  utm: z.strictObject(camposUtm),
   /** Repasse para a próxima etapa do funil (o servidor valida de novo com os schemas da Fase 2). */
   cupom: z.string().max(40),
   afiliado: z.string().max(40),

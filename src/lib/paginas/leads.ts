@@ -74,6 +74,7 @@ export async function capturarLead(criador: { id: string }, slug: string, e: Cap
           aceita_novidades: aceitaNovidades,
           ultima_captura_em: agora,
           capturas: sql`${leads.capturas} + 1`,
+          utm: sql`case when ${leads.utm} = '{}'::jsonb then ${JSON.stringify(utm)}::jsonb else ${leads.utm} end`,
           tag_id: sql`coalesce(${tag?.id ?? null}::uuid, ${leads.tag_id})`,
           updated_at: agora,
           modified_by: AUTOR_SISTEMA,
